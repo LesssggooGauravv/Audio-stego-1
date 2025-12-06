@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Steganography Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 30px;
+            color: #856404;
+        }
+
+        .warning strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 Audio Steganography</h1>
+        <p class="subtitle">Hide files inside audio, extract hidden files</p>
+
+        <div class="warning">
+            <strong>⚠️ Security Notice:</strong>
+            This tool provides steganography (hiding), not encryption. Anyone who suspects hidden data can extract it. For sensitive data, encrypt your file before embedding.
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('embed')">📥 Embed File</button>
+            <button class="tab" onclick="switchTab('extract')">📤 Extract File</button>
+        </div>
+
+        <!-- EMBED TAB -->
+        <div id="embed-tab" class="tab-content active">
+            <form id="embed-form">
+                <div class="mb-20">
+                    <div class="section-title">1. Select Audio File (.wav)</div>
+                    <div class="upload-area" id="audio-upload" onclick="document.getElementById('audio-input').click()">
+                        <div class="upload-icon">🎵</div>
+                        <div>Click or drag audio file here</div>
+                        <div class="file-name" id="audio-name"></div>
+                    </div>
+                    <input type="file" id="audio-input" class="file-input" accept=".wav" required>
+                </div>
+
+                <div class="mb-20">
+                    <div class="section-title">2. Select Secret File (any type)</div>
+                    <div class="upload-area" id="secret-upload" onclick="document.getElementById('secret-input').click()">
+                        <div class="upload-icon">📄</div>
+                        <div>Click or drag secret file here</div>
+                        <div class="file-name" id="secret-name"></div>
+                    </div>
+                    <input type="file" id="secret-input" class="file-input" required>
+                </div>
+
+                <button type="submit" class="btn" id="embed-btn">Embed & Download</button>
+            </form>
+
+            <div class="loader" id="embed-loader">
+                <div class="spinner"></div>
+                <p>Processing...</p>
+            </div>
+
+            <div class="result" id="embed-result"></div>
+        </div>
+
+        <!-- EXTRACT TAB -->
+        <div id="extract-tab" class="tab-content">
+            <form id="extract-form">
+                <div class="mb-20">
+                    <div class="section-title">Select Stego Audio File (.wav)</div>
+                    <div class="upload-area" id="stego-upload" onclick="document.getElementById('stego-input').click()">
+                        <div class="upload-icon">🎵</div>
+                        <div>Click or drag stego audio file here</div>
+                        <div class="file-name" id="stego-name"></div>
+                    </div>
+                    <input type="file" id="stego-input" class="file-input" accept=".wav" required>
+                </div>
+
+                <button type="submit" class="btn" id="extract-btn">Extract & Download</button>
+            </form>
+
+            <div class="loader" id="extract-loader">
+                <div class="spinner"></div>
+                <p>Extracting...</p>
+            </div>
+
+            <div class="result" id="extract-result"></div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.add('active');
+        }
+
+        // File upload handlers
+        function setupFileInput(inputId, nameId, uploadAreaId) {
+            const input = document.getElementById(inputId);
+            const nameDisplay = document.getElementById(nameId);
+            const uploadArea = document.getElementById(uploadAreaId);
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    nameDisplay.textContent = e.target.files[0].name;
+                }
+            });
+
+            // Drag and drop
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    input.files = e.dataTransfer.files;
+                    nameDisplay.textContent = e.dataTransfer.files[0].name;
+                }
+            });
+        }
+
+        setupFileInput('audio-input', 'audio-name', 'audio-upload');
+        setupFileInput('secret-input', 'secret-name', 'secret-upload');
+        setupFileInput('stego-input', 'stego-name', 'stego-upload');
+
+        // Embed form submission
+        document.getElementById('embed-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('audio_file', document.getElementById('audio-input').files[0]);
+            formData.append('secret_file', document.getElementById('secret-input').files[0]);
+
+            const loader = document.getElementById('embed-loader');
+            const result = document.getElementById('embed-result');
+            const btn = document.getElementById('embed-btn');
+
+            loader.style.display = 'block';
+            result.style.display = 'none';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/embed', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'stego.wav';
+                    a.click();
+
+                    result.className = 'result success';
+                    result.textContent = '✓ Success! Stego audio file downloaded.';
+                    result.style.display = 'block';
+                } else {
+                    const error = await response.json();
+                    result.className = 'result error';
+                    result.textContent = '✗ Error: ' + (error.error || 'Unknown error');
+                    if (error.details) {
+                        result.textContent += `\n\nRequired audio duration: ${error.details.required_duration.toFixed(2)} seconds at ${error.details.sample_rate} Hz`;
+                    }
+                    result.style.display = 'block';
+                }
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = '✗ Error: ' + error.message;
+                result.style.display = 'block';
+            } finally {
+                loader.style.display = 'none';
+                btn.disabled = false;
+            }
+        });
+
+        // Extract form submission
+        document.getElementById('extract-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('stego_file', document.getElementById('stego-input').files[0]);
+
+            const loader = document.getElementById('extract-loader');
+            const result = document.getElementById('extract-result');
+            const btn = document.getElementById('extract-btn');
+
+            loader.style.display = 'block';
+            result.style.display = 'none';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/extract', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const contentDisposition = response.headers.get('Content-Disposition');
+                    const filename = contentDisposition.split('filename=')[1].replace(/"/g, '');
+                    
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.click();
+
+                    result.className = 'result success';
+                    result.textContent = `✓ Success! File extracted: ${filename}`;
+                    result.style.display = 'block';
+                } else {
+                    const error = await response.json();
+                    result.className = 'result error';
+                    result.textContent = '✗ Error: ' + (error.error || 'Unknown error');
+                    result.style.display = 'block';
+                }
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = '✗ Error: ' + error.message;
+                result.style.display = 'block';
+            } finally {
+                loader.style.display = 'none';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
